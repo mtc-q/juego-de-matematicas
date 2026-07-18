@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pastelería de Fracciones · Sumas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blanco:#FFFFFF;
+    --crema:#FAF6F0;
+    --masa:#F3E9DB;
+    --cereza:#B85042;
+    --cereza-osc:#93382C;
+    --dorado:#D9A441;
+    --dorado-osc:#B07E23;
+    --salvia:#7C9070;
+    --salvia-osc:#5E7254;
+    --tinta:#3E3A36;
+    --tinta-suave:#7A736B;
+    --linea:#E8E0D4;
+    --sombra:0 6px 18px rgba(62,58,54,.08);
+    --radio:22px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:'Nunito',sans-serif;
+    background:var(--blanco);
+    color:var(--tinta);
+    overflow-x:hidden;
+    min-height:100dvh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    position:relative;
+  }
+  h1,h2,h3,.fredoka{font-family:'Fredoka',sans-serif}
+
+  /* ---------- Burbujas de fondo ---------- */
+  #burbujas{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+  .burbuja{
+    position:absolute;
+    bottom:-120px;
+    border-radius:50%;
+    opacity:.5;
+    animation:flotar linear infinite;
+  }
+  @keyframes flotar{
+    0%{transform:translateY(0) translateX(0) scale(1)}
+    50%{transform:translateY(-55vh) translateX(24px) scale(1.05)}
+    100%{transform:translateY(-115vh) translateX(-16px) scale(.95)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .burbuja{animation:none;display:none}
+    *{transition:none!important}
+  }
+
+  /* ---------- Estructura ---------- */
+  .app{
+    position:relative;z-index:1;
+    width:100%;max-width:900px;
+    padding:20px 18px 40px;
+    display:flex;flex-direction:column;gap:18px;
+  }
+  header.encabezado{
+    text-align:center;padding-top:8px;
+  }
+  header.encabezado h1{
+    font-size:clamp(1.7rem,4.5vw,2.6rem);
+    font-weight:700;color:var(--cereza);
+    letter-spacing:.5px;
+  }
+  header.encabezado p{
+    color:var(--tinta-suave);font-size:1.05rem;font-weight:600;margin-top:4px;
+  }
+
+  .panel{
+    background:var(--blanco);
+    border:1.5px solid var(--linea);
+    border-radius:var(--radio);
+    box-shadow:var(--sombra);
+    padding:26px 24px;
+  }
+
+  /* ---------- Pantalla de inicio ---------- */
+  .titulo-seccion{
+    font-size:1.25rem;font-weight:600;color:var(--tinta);
+    text-align:center;margin-bottom:16px;
+  }
+  .niveles{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:12px;
+  }
+  .nivel{
+    border:2px solid var(--linea);
+    background:var(--crema);
+    border-radius:18px;
+    padding:16px 6px 14px;
+    text-align:center;
+    cursor:pointer;
+    transition:transform .15s, border-color .15s, background .15s;
+    font-family:'Nunito',sans-serif;
+  }
+  .nivel:active{transform:scale(.96)}
+  .nivel .num{
+    font-family:'Fredoka',sans-serif;
+    font-size:2rem;font-weight:700;color:var(--dorado-osc);
+    display:block;line-height:1;
+  }
+  .nivel .desc{
+    font-size:.78rem;font-weight:700;color:var(--tinta-suave);
+    display:block;margin-top:6px;line-height:1.25;
+  }
+  .nivel.activo{
+    border-color:var(--cereza);
+    background:#FDF1EE;
+  }
+  .nivel.activo .num{color:var(--cereza)}
+  .nivel.activo .desc{color:var(--cereza-osc)}
+
+  .fila-centrada{display:flex;justify-content:center;margin-top:22px}
+  .boton{
+    font-family:'Fredoka',sans-serif;
+    font-size:1.25rem;font-weight:600;
+    border:none;border-radius:999px;
+    padding:16px 44px;
+    cursor:pointer;
+    color:#fff;background:var(--cereza);
+    box-shadow:0 4px 0 var(--cereza-osc);
+    transition:transform .12s, box-shadow .12s, background .15s;
+  }
+  .boton:active{transform:translateY(3px);box-shadow:0 1px 0 var(--cereza-osc)}
+  .boton.secundario{
+    background:var(--blanco);color:var(--tinta);
+    border:2px solid var(--linea);
+    box-shadow:0 4px 0 var(--linea);
+    font-size:1.05rem;padding:13px 30px;
+  }
+  .boton.dorado{background:var(--dorado);box-shadow:0 4px 0 var(--dorado-osc)}
+  .boton.dorado:active{box-shadow:0 1px 0 var(--dorado-osc)}
+  .boton.verde{background:var(--salvia);box-shadow:0 4px 0 var(--salvia-osc)}
+  .boton.verde:active{box-shadow:0 1px 0 var(--salvia-osc)}
+  .boton:disabled{opacity:.45;pointer-events:none}
+
+  /* ---------- Barra de estado del juego ---------- */
+  .barra-estado{
+    display:flex;justify-content:space-between;align-items:center;
+    gap:10px;flex-wrap:wrap;
+  }
+  .ficha{
+    background:var(--crema);
+    border:1.5px solid var(--linea);
+    border-radius:16px;
+    padding:10px 18px;
+    display:flex;flex-direction:column;align-items:center;
+    min-width:100px;
+  }
+  .ficha .etiqueta{font-size:.72rem;font-weight:800;letter-spacing:1px;color:var(--tinta-suave);text-transform:uppercase}
+  .ficha .valor{font-family:'Fredoka',sans-serif;font-size:1.5rem;font-weight:600;color:var(--tinta)}
+  .ficha.puntos .valor{color:var(--dorado-osc)}
+  .ficha.reloj .valor{color:var(--salvia-osc)}
+
+  /* ---------- Operación ---------- */
+  .operacion{
+    display:flex;align-items:flex-start;justify-content:center;
+    gap:clamp(8px,2.5vw,22px);
+    margin-top:8px;
+    flex-wrap:wrap;
+  }
+  .bloque-frac{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .fraccion{
+    display:flex;flex-direction:column;align-items:center;
+    font-family:'Fredoka',sans-serif;
+    font-size:clamp(2rem,5.5vw,2.9rem);
+    font-weight:600;color:var(--tinta);
+    line-height:1.15;
+    min-width:70px;
+  }
+  .fraccion .linea-frac{
+    width:100%;height:4px;border-radius:4px;
+    background:var(--tinta);margin:4px 0;
+  }
+  .signo{
+    font-family:'Fredoka',sans-serif;
+    font-size:clamp(2rem,5.5vw,2.8rem);
+    font-weight:600;color:var(--cereza);
+    padding-top:clamp(18px,4vw,30px);
+  }
+  .respuesta input{
+    width:clamp(72px,12vw,96px);
+    height:clamp(58px,9vw,72px);
+    font-family:'Fredoka',sans-serif;
+    font-size:clamp(1.6rem,4vw,2.2rem);
+    font-weight:600;text-align:center;
+    color:var(--tinta);
+    border:2.5px dashed var(--dorado);
+    border-radius:16px;
+    background:#FFFDF8;
+    outline:none;
+    transition:border-color .15s, background .15s;
+  }
+  .respuesta input:focus{border-style:solid;border-color:var(--cereza);background:#fff}
+  .respuesta .linea-frac{background:var(--dorado-osc)}
+
+  .pai{filter:drop-shadow(0 3px 4px rgba(62,58,54,.15))}
+  .etiqueta-pai{
+    font-size:.8rem;font-weight:800;color:var(--tinta-suave);
+    text-align:center;letter-spacing:.5px;
+  }
+  .pais-resultado{display:flex;gap:8px;align-items:center;justify-content:center;min-height:0}
+
+  /* ---------- Retroalimentación ---------- */
+  .retro{
+    text-align:center;margin-top:20px;min-height:34px;
+    font-size:1.15rem;font-weight:800;
+  }
+  .retro.bien{color:var(--salvia-osc)}
+  .retro.mal{color:var(--cereza)}
+  .acciones{display:flex;justify-content:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+
+  .progreso{
+    height:12px;border-radius:99px;background:var(--masa);
+    overflow:hidden;margin-top:18px;
+  }
+  .progreso .relleno{
+    height:100%;width:0%;
+    background:linear-gradient(90deg,var(--dorado),var(--cereza));
+    border-radius:99px;
+    transition:width .4s ease;
+  }
+
+  @keyframes sacudir{
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-8px)}
+    40%{transform:translateX(8px)}
+    60%{transform:translateX(-6px)}
+    80%{transform:translateX(6px)}
+  }
+  .sacudir{animation:sacudir .45s}
+
+  @keyframes brincar{
+    0%{transform:scale(1)}
+    40%{transform:scale(1.12)}
+    100%{transform:scale(1)}
+  }
+  .brincar{animation:brincar .5s}
+
+  /* burbujas de celebración */
+  .burbuja-fiesta{
+    position:fixed;border-radius:50%;pointer-events:none;z-index:50;
+    animation:fiesta .9s ease-out forwards;
+  }
+  @keyframes fiesta{
+    0%{transform:translate(0,0) scale(.4);opacity:1}
+    100%{transform:translate(var(--dx),var(--dy)) scale(1.1);opacity:0}
+  }
+
+  /* ---------- Pantalla final ---------- */
+  .final{text-align:center}
+  .final h2{font-size:2rem;color:var(--cereza);margin-bottom:6px}
+  .final .sub{color:var(--tinta-suave);font-weight:700;margin-bottom:20px}
+  .resumen{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+    max-width:520px;margin:0 auto 20px;
+  }
+  .estrellas{font-size:2rem;letter-spacing:6px;margin-bottom:14px}
+  #lienzoResultado{display:none}
+
+  .oculto{display:none!important}
+
+  footer.pie{
+    position:relative;z-index:1;
+    color:var(--tinta-suave);font-size:.8rem;font-weight:700;
+    padding-bottom:18px;text-align:center;
+  }
+
+  @media (max-width:620px){
+    .niveles{grid-template-columns:repeat(5,1fr);gap:8px}
+    .nivel{padding:12px 2px 10px}
+    .nivel .desc{display:none}
+    .resumen{grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .ficha{min-width:86px;padding:8px 12px}
+  }
+</style>
+</head>
+<body>
+
+<div id="burbujas" aria-hidden="true"></div>
+
+<div class="app">
+
+  <header class="encabezado">
+    <h1>🥧 Pastelería de Fracciones</h1>
+    <p>Suma las rebanadas de pai y escribe el resultado</p>
+  </header>
+
+  <!-- ================= PANTALLA DE INICIO ================= -->
+  <section id="pantallaInicio" class="panel">
+    <h2 class="titulo-seccion">Elige tu dificultad</h2>
+    <div class="niveles" id="listaNiveles">
+      <button class="nivel activo" data-nivel="1"><span class="num">1</span><span class="desc">Mismo denominador (fácil)</span></button>
+      <button class="nivel" data-nivel="2"><span class="num">2</span><span class="desc">Mismo denominador (grande)</span></button>
+      <button class="nivel" data-nivel="3"><span class="num">3</span><span class="desc">Denominadores distintos (uno divide al otro)</span></button>
+      <button class="nivel" data-nivel="4"><span class="num">4</span><span class="desc">Denominadores distintos</span></button>
+      <button class="nivel" data-nivel="5"><span class="num">5</span><span class="desc">Reto experto</span></button>
+    </div>
+    <p style="text-align:center;color:var(--tinta-suave);font-weight:700;margin-top:18px" id="descNivel">
+      Nivel 1 · Sumas con el mismo denominador y números pequeños. ¡Perfecto para calentar!
+    </p>
+    <div class="fila-centrada">
+      <button class="boton" id="btnComenzar">¡A hornear! 🧑‍🍳</button>
+    </div>
+  </section>
+
+  <!-- ================= PANTALLA DE JUEGO ================= -->
+  <section id="pantallaJuego" class="oculto" style="display:flex;flex-direction:column;gap:16px">
+
+    <div class="barra-estado">
+      <div class="ficha puntos"><span class="etiqueta">Puntos</span><span class="valor" id="vPuntos">0</span></div>
+      <div class="ficha"><span class="etiqueta">Pregunta</span><span class="valor" id="vPregunta">1/10</span></div>
+      <div class="ficha"><span class="etiqueta">Nivel</span><span class="valor" id="vNivel">1</span></div>
+      <div class="ficha reloj"><span class="etiqueta">Tiempo</span><span class="valor" id="vTiempo">0:00</span></div>
+    </div>
+
+    <div class="panel" id="tarjetaOperacion">
+
+      <div class="operacion" id="zonaOperacion">
+        <!-- Fracción A -->
+        <div class="bloque-frac">
+          <div class="fraccion" id="fracA">
+            <span id="numA">1</span>
+            <span class="linea-frac"></span>
+            <span id="denA">4</span>
+          </div>
+          <div id="paiA"></div>
+          <div class="etiqueta-pai" id="etqA">1 de 4 rebanadas</div>
+        </div>
+
+        <div class="signo">+</div>
+
+        <!-- Fracción B -->
+        <div class="bloque-frac">
+          <div class="fraccion" id="fracB">
+            <span id="numB">2</span>
+            <span class="linea-frac"></span>
+            <span id="denB">4</span>
+          </div>
+          <div id="paiB"></div>
+          <div class="etiqueta-pai" id="etqB">2 de 4 rebanadas</div>
+        </div>
+
+        <div class="signo">=</div>
+
+        <!-- Respuesta -->
+        <div class="bloque-frac">
+          <div class="fraccion respuesta">
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" id="inNum" aria-label="Numerador del resultado" autocomplete="off">
+            <span class="linea-frac"></span>
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" id="inDen" aria-label="Denominador del resultado" autocomplete="off">
+          </div>
+          <div class="pais-resultado" id="paiR"></div>
+          <div class="etiqueta-pai" id="etqR"></div>
+        </div>
+      </div>
+
+      <div class="retro" id="retro" role="status" aria-live="polite"></div>
+
+      <div class="acciones">
+        <button class="boton verde" id="btnComprobar">Comprobar ✔</button>
+        <button class="boton dorado oculto" id="btnSiguiente">Siguiente ➜</button>
+      </div>
+
+      <div class="progreso"><div class="relleno" id="barraProgreso"></div></div>
+    </div>
+
+    <div class="fila-centrada" style="margin-top:0">
+      <button class="boton secundario" id="btnSalir">Terminar juego</button>
+    </div>
+  </section>
+
+  <!-- ================= PANTALLA FINAL ================= -->
+  <section id="pantallaFinal" class="panel final oculto">
+    <div class="estrellas" id="vEstrellas">⭐⭐⭐</div>
+    <h2 id="tituloFinal">¡Pai perfecto!</h2>
+    <p class="sub" id="subFinal">Terminaste tu tanda de sumas.</p>
+    <div class="resumen">
+      <div class="ficha puntos"><span class="etiqueta">Puntaje</span><span class="valor" id="fPuntos">0</span></div>
+      <div class="ficha reloj"><span class="etiqueta">Tiempo</span><span class="valor" id="fTiempo">0:00</span></div>
+      <div class="ficha"><span class="etiqueta">Dificultad</span><span class="valor" id="fNivel">1</span></div>
+    </div>
+    <p style="color:var(--tinta-suave);font-weight:700;margin-bottom:18px" id="fDetalle">Aciertos: 0 de 10</p>
+    <div class="acciones" style="margin-top:0">
+      <button class="boton dorado" id="btnCaptura">📸 Guardar mi resultado</button>
+      <button class="boton" id="btnOtraVez">Jugar de nuevo</button>
+    </div>
+    <p style="color:var(--tinta-suave);font-size:.85rem;font-weight:700;margin-top:14px">
+      Se descargará una imagen con tu puntaje, tiempo y dificultad para compartir con tu maestro(a).
+    </p>
+  </section>
+
+  <canvas id="lienzoResultado" width="1000" height="700"></canvas>
+</div>
+
+<footer class="pie">Hecho para practicar sumas de fracciones · Funciona sin internet</footer>
+
+<script>
+/* =====================================================
+   PASTELERÍA DE FRACCIONES — lógica del juego
+   ===================================================== */
+
+const TOTAL_PREGUNTAS = 10;
+
+const DESCRIPCIONES = {
+  1:"Nivel 1 · Sumas con el mismo denominador y números pequeños. ¡Perfecto para calentar!",
+  2:"Nivel 2 · Mismo denominador, pero con números más grandes (hasta doceavos).",
+  3:"Nivel 3 · Denominadores distintos, donde uno divide al otro (como 2 y 4).",
+  4:"Nivel 4 · Denominadores distintos: necesitas encontrar el común denominador.",
+  5:"Nivel 5 · Reto experto: denominadores grandes y resultados que pueden pasar de un pai entero."
+};
+
+let estado = {
+  nivel: 1,
+  puntos: 0,
+  pregunta: 0,
+  aciertos: 0,
+  intentoFallido: false,
+  segundos: 0,
+  cronometro: null,
+  actual: null,      // {n1,d1,n2,d2,sn,sd}
+  bloqueado: false
+};
+
+/* ---------- utilidades ---------- */
+const $ = id => document.getElementById(id);
+const azar = (min,max) => Math.floor(Math.random()*(max-min+1))+min;
+const mcd = (a,b) => b===0 ? a : mcd(b, a%b);
+
+function formatoTiempo(s){
+  const m = Math.floor(s/60), r = s%60;
+  return m + ":" + String(r).padStart(2,"0");
+}
+
+/* ---------- generación de problemas por nivel ---------- */
+function generarProblema(nivel){
+  let d1, d2, n1, n2;
+  switch(nivel){
+    case 1:
+      d1 = d2 = azar(2,6);
+      n1 = azar(1, d1-1);
+      n2 = azar(1, Math.max(1, d1-n1));           // resultado ≤ 1 pai
+      break;
+    case 2:
+      d1 = d2 = azar(7,12);
+      n1 = azar(1, d1-1);
+      n2 = azar(1, d1-1);                          // puede pasar de 1 pai
+      break;
+    case 3: {
+      d1 = azar(2,6);
+      const mult = azar(2,3);
+      d2 = d1 * mult;
+      if(d2 > 12){ d2 = d1*2; }
+      n1 = azar(1, d1-1);
+      n2 = azar(1, d2-1);
+      if(Math.random() < .5){ [d1,d2]=[d2,d1]; [n1,n2]=[n2,n1]; }
+      break;
+    }
+    case 4: {
+      const pares = [[2,3],[3,4],[2,5],[3,5],[4,5],[4,6],[2,7],[3,7]];
+      [d1,d2] = pares[azar(0,pares.length-1)];
+      if(Math.random() < .5) [d1,d2]=[d2,d1];
+      n1 = azar(1, d1-1);
+      n2 = azar(1, d2-1);
+      break;
+    }
+    default: {
+      do{ d1 = azar(4,12); d2 = azar(4,12); } while(d1 === d2);
+      n1 = azar(1, d1-1);
+      n2 = azar(1, d2-1);
+    }
+  }
+  // suma exacta (sin simplificar: se aceptan equivalentes al comprobar)
+  const sd = (d1*d2)/mcd(d1,d2);
+  const sn = n1*(sd/d1) + n2*(sd/d2);
+  // limitar a 2 pais para que el dibujo quepa
+  if(sn > 2*sd) return generarProblema(nivel);
+  return {n1,d1,n2,d2,sn,sd};
+}
+
+/* ---------- dibujo del pai (SVG) ---------- */
+function dibujarPai(num, den, tam = 110){
+  const cx = tam/2, cy = tam/2, r = tam/2 - 6;
+  let rebanadas = "";
+  for(let i=0; i<den; i++){
+    const a0 = (i/den) * 2*Math.PI - Math.PI/2;
+    const a1 = ((i+1)/den) * 2*Math.PI - Math.PI/2;
+    const x0 = cx + r*Math.cos(a0), y0 = cy + r*Math.sin(a0);
+    const x1 = cx + r*Math.cos(a1), y1 = cy + r*Math.sin(a1);
+    const grande = (1/den) > .5 ? 1 : 0;
+    const relleno = i < num ? "#B85042" : "#F3E9DB";
+    rebanadas += `<path d="M ${cx} ${cy} L ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${grande} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z"
+      fill="${relleno}" stroke="#A9825A" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  return `<svg class="pai" width="${tam}" height="${tam}" viewBox="0 0 ${tam} ${tam}" role="img"
+      aria-label="Pai con ${num} de ${den} rebanadas">
+      <circle cx="${cx}" cy="${cy}" r="${r+3}" fill="#E8D5B8"/>
+      ${rebanadas}
+    </svg>`;
+}
+
+function dibujarPaisResultado(sn, sd, tam = 90){
+  // muestra pais completos + resto (máximo 2 pais)
+  let html = "";
+  let restante = sn;
+  while(restante > 0){
+    const porcion = Math.min(restante, sd);
+    html += dibujarPai(porcion, sd, tam);
+    restante -= porcion;
+  }
+  if(sn === 0) html = dibujarPai(0, sd, tam);
+  return html;
+}
+
+/* ---------- burbujas de fondo ---------- */
+(function crearBurbujas(){
+  const cont = $("burbujas");
+  const colores = ["#F6E7DA","#EFE3EF00","#F9EFDD","#EAF0E6","#FBE9E4","#F3E9DB"];
+  for(let i=0;i<14;i++){
+    const b = document.createElement("div");
+    b.className = "burbuja";
+    const t = azar(22,60);
+    b.style.width = b.style.height = t + "px";
+    b.style.left = azar(0,96) + "vw";
+    b.style.background = colores[azar(0,colores.length-1)] || "#F6E7DA";
+    b.style.border = "1.5px solid rgba(169,130,90,.25)";
+    b.style.animationDuration = azar(14,30) + "s";
+    b.style.animationDelay = "-" + azar(0,20) + "s";
+    cont.appendChild(b);
+  }
+})();
+
+function burbujasFiesta(x, y){
+  const colores = ["#B85042","#D9A441","#7C9070","#E8D5B8"];
+  for(let i=0;i<14;i++){
+    const b = document.createElement("div");
+    b.className = "burbuja-fiesta";
+    const t = azar(10,26);
+    b.style.width = b.style.height = t + "px";
+    b.style.left = x + "px";
+    b.style.top = y + "px";
+    b.style.background = colores[i % colores.length];
+    b.style.setProperty("--dx", azar(-140,140) + "px");
+    b.style.setProperty("--dy", azar(-170,-40) + "px");
+    document.body.appendChild(b);
+    setTimeout(()=>b.remove(), 950);
+  }
+}
+
+/* ---------- pantallas ---------- */
+function mostrar(pantalla){
+  ["pantallaInicio","pantallaJuego","pantallaFinal"].forEach(p=>$(p).classList.add("oculto"));
+  $(pantalla).classList.remove("oculto");
+}
+
+/* ---------- selección de nivel ---------- */
+$("listaNiveles").addEventListener("click", e=>{
+  const btn = e.target.closest(".nivel");
+  if(!btn) return;
+  document.querySelectorAll(".nivel").forEach(n=>n.classList.remove("activo"));
+  btn.classList.add("activo");
+  estado.nivel = Number(btn.dataset.nivel);
+  $("descNivel").textContent = DESCRIPCIONES[estado.nivel];
+});
+
+/* ---------- inicio del juego ---------- */
+$("btnComenzar").addEventListener("click", ()=>{
+  estado.puntos = 0;
+  estado.pregunta = 0;
+  estado.aciertos = 0;
+  estado.segundos = 0;
+  $("vPuntos").textContent = "0";
+  $("vNivel").textContent = estado.nivel;
+  $("vTiempo").textContent = "0:00";
+  clearInterval(estado.cronometro);
+  estado.cronometro = setInterval(()=>{
+    estado.segundos++;
+    $("vTiempo").textContent = formatoTiempo(estado.segundos);
+  }, 1000);
+  mostrar("pantallaJuego");
+  siguientePregunta();
+});
+
+function siguientePregunta(){
+  estado.pregunta++;
+  estado.intentoFallido = false;
+  estado.bloqueado = false;
+  if(estado.pregunta > TOTAL_PREGUNTAS){ terminarJuego(); return; }
+
+  const p = generarProblema(estado.nivel);
+  estado.actual = p;
+
+  $("numA").textContent = p.n1; $("denA").textContent = p.d1;
+  $("numB").textContent = p.n2; $("denB").textContent = p.d2;
+  $("paiA").innerHTML = dibujarPai(p.n1, p.d1);
+  $("paiB").innerHTML = dibujarPai(p.n2, p.d2);
+  $("etqA").textContent = `${p.n1} de ${p.d1} rebanadas`;
+  $("etqB").textContent = `${p.n2} de ${p.d2} rebanadas`;
+  $("paiR").innerHTML = "";
+  $("etqR").textContent = "";
+
+  $("inNum").value = ""; $("inDen").value = "";
+  $("retro").textContent = ""; $("retro").className = "retro";
+  $("btnComprobar").classList.remove("oculto");
+  $("btnSiguiente").classList.add("oculto");
+  $("vPregunta").textContent = `${estado.pregunta}/${TOTAL_PREGUNTAS}`;
+  $("barraProgreso").style.width = ((estado.pregunta-1)/TOTAL_PREGUNTAS*100) + "%";
+  $("inNum").focus();
+}
+
+/* ---------- comprobar respuesta ---------- */
+function comprobar(){
+  if(estado.bloqueado) return;
+  const num = parseInt($("inNum").value, 10);
+  const den = parseInt($("inDen").value, 10);
+  const retro = $("retro");
+
+  if(isNaN(num) || isNaN(den) || den === 0){
+    retro.textContent = "Escribe el numerador arriba y el denominador abajo 😊";
+    retro.className = "retro mal";
+    return;
+  }
+
+  const p = estado.actual;
+  const correcta = (num * p.sd) === (p.sn * den);   // acepta fracciones equivalentes
+
+  if(correcta){
+    estado.bloqueado = true;
+    estado.aciertos++;
+    const base = 10 * estado.nivel;
+    const ganados = estado.intentoFallido ? Math.ceil(base/2) : base;
+    estado.puntos += ganados;
+    $("vPuntos").textContent = estado.puntos;
+    $("vPuntos").parentElement.classList.remove("brincar");
+    void $("vPuntos").parentElement.offsetWidth;
+    $("vPuntos").parentElement.classList.add("brincar");
+
+    const frases = ["¡Delicioso! 🥧","¡Excelente, chef! 👨‍🍳","¡Rebanada perfecta! ✨","¡Muy bien! 🌟","¡Ese pai quedó completo! 🎉"];
+    retro.textContent = frases[azar(0,frases.length-1)] + `  +${ganados} puntos`;
+    retro.className = "retro bien";
+
+    $("paiR").innerHTML = dibujarPaisResultado(p.sn, p.sd);
+    const enteros = Math.floor(p.sn/p.sd), resto = p.sn % p.sd;
+    $("etqR").textContent = enteros >= 1
+      ? (resto === 0 ? `¡${enteros} pai${enteros>1?"s":""} completo${enteros>1?"s":""}!` : `${enteros} pai y ${resto} de ${p.sd} rebanadas`)
+      : `${p.sn} de ${p.sd} rebanadas`;
+
+    const rect = $("tarjetaOperacion").getBoundingClientRect();
+    burbujasFiesta(rect.left + rect.width/2, rect.top + rect.height/3);
+
+    $("btnComprobar").classList.add("oculto");
+    $("btnSiguiente").classList.remove("oculto");
+    $("barraProgreso").style.width = (estado.pregunta/TOTAL_PREGUNTAS*100) + "%";
+  } else {
+    estado.intentoFallido = true;
+    retro.textContent = "Mmm, todavía no… revisa el denominador común e inténtalo otra vez 💪";
+    retro.className = "retro mal";
+    $("zonaOperacion").classList.remove("sacudir");
+    void $("zonaOperacion").offsetWidth;
+    $("zonaOperacion").classList.add("sacudir");
+  }
+}
+
+$("btnComprobar").addEventListener("click", comprobar);
+$("btnSiguiente").addEventListener("click", siguientePregunta);
+[$("inNum"), $("inDen")].forEach(inp=>{
+  inp.addEventListener("input", ()=>{ inp.value = inp.value.replace(/[^0-9]/g,""); });
+  inp.addEventListener("keydown", e=>{ if(e.key === "Enter") comprobar(); });
+});
+
+$("btnSalir").addEventListener("click", terminarJuego);
+
+/* ---------- fin del juego ---------- */
+function terminarJuego(){
+  clearInterval(estado.cronometro);
+  const contestadas = Math.max(0, Math.min(estado.pregunta - ( $("btnSiguiente").classList.contains("oculto") && estado.pregunta<=TOTAL_PREGUNTAS ? 1 : 0), TOTAL_PREGUNTAS));
+  const porcentaje = estado.aciertos / TOTAL_PREGUNTAS;
+
+  let estrellas, titulo;
+  if(porcentaje >= .9){ estrellas="⭐⭐⭐⭐⭐"; titulo="¡Pai perfecto!"; }
+  else if(porcentaje >= .7){ estrellas="⭐⭐⭐⭐"; titulo="¡Casi maestro pastelero!"; }
+  else if(porcentaje >= .5){ estrellas="⭐⭐⭐"; titulo="¡Buen horneado!"; }
+  else if(porcentaje >= .3){ estrellas="⭐⭐"; titulo="¡Vas mejorando!"; }
+  else { estrellas="⭐"; titulo="¡Sigue practicando!"; }
+
+  $("vEstrellas").textContent = estrellas;
+  $("tituloFinal").textContent = titulo;
+  $("subFinal").textContent = "Terminaste tu tanda de sumas de fracciones.";
+  $("fPuntos").textContent = estado.puntos;
+  $("fTiempo").textContent = formatoTiempo(estado.segundos);
+  $("fNivel").textContent = estado.nivel + " / 5";
+  $("fDetalle").textContent = `Aciertos: ${estado.aciertos} de ${TOTAL_PREGUNTAS}`;
+  mostrar("pantallaFinal");
+}
+
+$("btnOtraVez").addEventListener("click", ()=> mostrar("pantallaInicio"));
+
+/* ---------- captura del resultado (imagen descargable) ---------- */
+$("btnCaptura").addEventListener("click", ()=>{
+  const c = $("lienzoResultado");
+  const ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+
+  // fondo blanco con marco crema
+  ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = "#FAF6F0"; roundRect(ctx, 30, 30, W-60, H-60, 36); ctx.fill();
+  ctx.strokeStyle = "#E8D5B8"; ctx.lineWidth = 6;
+  roundRect(ctx, 30, 30, W-60, H-60, 36); ctx.stroke();
+
+  // burbujas decorativas
+  const deco = ["#F3E9DB","#FBE9E4","#EAF0E6"];
+  for(let i=0;i<12;i++){
+    ctx.beginPath();
+    ctx.arc(azar(70,W-70), azar(70,H-70), azar(10,26), 0, Math.PI*2);
+    ctx.fillStyle = deco[i%3]; ctx.globalAlpha = .5; ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#B85042";
+  ctx.font = "600 58px Fredoka, sans-serif";
+  ctx.fillText("🥧 Pastelería de Fracciones", W/2, 130);
+
+  ctx.fillStyle = "#7A736B";
+  ctx.font = "800 26px Nunito, sans-serif";
+  ctx.fillText("Resultado de mi práctica de sumas de fracciones", W/2, 175);
+
+  ctx.font = "56px serif";
+  ctx.fillText($("vEstrellas").textContent, W/2, 250);
+
+  // tarjetas de datos
+  const datos = [
+    ["PUNTAJE", String(estado.puntos), "#B07E23"],
+    ["TIEMPO", formatoTiempo(estado.segundos), "#5E7254"],
+    ["DIFICULTAD", estado.nivel + " / 5", "#B85042"]
+  ];
+  const anchoT = 260, altoT = 150, sep = 30;
+  const x0 = (W - (anchoT*3 + sep*2)) / 2;
+  datos.forEach((d,i)=>{
+    const x = x0 + i*(anchoT+sep), y = 300;
+    ctx.fillStyle = "#FFFFFF"; roundRect(ctx, x, y, anchoT, altoT, 24); ctx.fill();
+    ctx.strokeStyle = "#E8E0D4"; ctx.lineWidth = 3;
+    roundRect(ctx, x, y, anchoT, altoT, 24); ctx.stroke();
+    ctx.fillStyle = "#7A736B";
+    ctx.font = "800 22px Nunito, sans-serif";
+    ctx.fillText(d[0], x+anchoT/2, y+46);
+    ctx.fillStyle = d[2];
+    ctx.font = "600 58px Fredoka, sans-serif";
+    ctx.fillText(d[1], x+anchoT/2, y+112);
+  });
+
+  ctx.fillStyle = "#3E3A36";
+  ctx.font = "800 30px Nunito, sans-serif";
+  ctx.fillText(`Aciertos: ${estado.aciertos} de ${TOTAL_PREGUNTAS}`, W/2, 520);
+
+  const hoy = new Date();
+  ctx.fillStyle = "#7A736B";
+  ctx.font = "700 24px Nunito, sans-serif";
+  ctx.fillText("Fecha: " + hoy.toLocaleDateString("es-MX", {day:"numeric", month:"long", year:"numeric"}), W/2, 565);
+
+  ctx.font = "700 20px Nunito, sans-serif";
+  ctx.fillText("¡Comparte tu logro con tu maestro(a)! 🎉", W/2, 625);
+
+  // descargar
+  const enlace = document.createElement("a");
+  enlace.download = `mi-resultado-fracciones-nivel${estado.nivel}.png`;
+  enlace.href = c.toDataURL("image/png");
+  enlace.click();
+});
+
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+</script>
+</body>
+</html>
